@@ -2,7 +2,7 @@ defmodule Soundboard.AudioPlayer.LiveStream do
   @moduledoc "Encodes live master attenuation before handing Opus frames to EDA."
   use GenServer
   alias EDA.Voice.Ogg
-  alias Soundboard.{AudioPlayer.Effects, MasterVolume, PubSubTopics}
+  alias Soundboard.{AudioPlayer.Effects, AudioPlayer.LeadIn, MasterVolume, PubSubTopics}
   @chunk 3840
   # Frames encoded ahead of Discord; each is 20 ms, so this bounds master-volume lag.
   @ahead 8
@@ -182,8 +182,11 @@ defmodule Soundboard.AudioPlayer.LiveStream do
   defp absorb(_, state), do: state
 
   # Effects pace themselves with arealtime; plain playback reads the input in real time.
-  defp pacing(nil, input), do: ["-re", "-i", input, "-vn"]
-  defp pacing(filter, input), do: ["-i", input, "-vn", "-af", filter]
+  # Both seek past leading silence so a click is heard straight away.
+  defp pacing(nil, input), do: ["-re"] ++ LeadIn.seek_args(input) ++ ["-i", input, "-vn"]
+
+  defp pacing(filter, input),
+    do: LeadIn.seek_args(input) ++ ["-i", input, "-vn", "-af", filter]
 
   def scale(pcm, gain) do
     for <<sample::little-signed-16 <- pcm>>, into: <<>> do

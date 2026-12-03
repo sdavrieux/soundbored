@@ -229,6 +229,27 @@ defmodule SoundboardWeb.Components.Soundboard.UploadModal do
                         </span>
                       </div>
                     </label>
+
+                    <label
+                      :if={@source_type == "local"}
+                      class="relative flex items-center min-h-[44px] cursor-pointer"
+                    >
+                      <div class="flex h-6 items-center">
+                        <input
+                          type="checkbox"
+                          id="upload-trim-silence"
+                          checked={@trim_silence}
+                          phx-click="toggle_trim_silence"
+                          disabled={!source_ready}
+                          class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:focus:ring-offset-gray-800"
+                        />
+                      </div>
+                      <div class="ml-3 text-sm leading-6">
+                        <span class="font-medium text-gray-900 dark:text-gray-100">
+                          Trim silence at the start
+                        </span>
+                      </div>
+                    </label>
                   </div>
                 </div>
 

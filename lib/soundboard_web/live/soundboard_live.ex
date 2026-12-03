@@ -296,6 +296,16 @@ defmodule SoundboardWeb.SoundboardLive do
   end
 
   @impl true
+  def handle_event("toggle_trim_silence", _params, socket) do
+    UploadFlow.toggle_trim_silence(socket)
+  end
+
+  @impl true
+  def handle_event("trim_silence", _params, socket) do
+    EditFlow.trim_silence(socket)
+  end
+
+  @impl true
   def handle_event("toggle_leave_sound", _params, socket) do
     UploadFlow.toggle_leave_sound(socket)
   end

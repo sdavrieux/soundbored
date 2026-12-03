@@ -147,6 +147,59 @@ defmodule Soundboard.Sounds.UploadsTest do
       on_exit(fn -> File.rm(copied_path) end)
     end
 
+    test "trims leading silence from a local upload when asked", %{user: user} do
+      name = "upload_trim_#{System.unique_integer([:positive])}"
+      tmp_path = Path.join(System.tmp_dir!(), "#{System.unique_integer([:positive])}-late.wav")
+
+      assert {_, 0} =
+               System.cmd(System.find_executable("ffmpeg"), [
+                 "-v",
+                 "error",
+                 "-f",
+                 "lavfi",
+                 "-i",
+                 "sine=duration=1,adelay=500:all=1",
+                 tmp_path
+               ])
+
+      on_exit(fn -> File.rm(tmp_path) end)
+
+      assert {:ok, sound} =
+               user
+               |> request(%{
+                 source_type: "local",
+                 name: name,
+                 upload: %{path: tmp_path, filename: "late.wav"},
+                 trim_silence: true
+               })
+               |> Uploads.create()
+
+      copied_path = Path.join(uploads_dir(), sound.filename)
+      on_exit(fn -> File.rm(copied_path) end)
+      assert File.stat!(copied_path).size < File.stat!(tmp_path).size * 0.75
+    end
+
+    test "keeps an unreadable upload when trimming fails", %{user: user} do
+      name = "upload_badtrim_#{System.unique_integer([:positive])}"
+      tmp_path = Path.join(System.tmp_dir!(), "#{System.unique_integer([:positive])}-bad.wav")
+      File.write!(tmp_path, "audio")
+      on_exit(fn -> File.rm(tmp_path) end)
+
+      assert {:ok, sound} =
+               user
+               |> request(%{
+                 source_type: "local",
+                 name: name,
+                 upload: %{path: tmp_path, filename: "bad.wav"},
+                 trim_silence: "true"
+               })
+               |> Uploads.create()
+
+      copied_path = Path.join(uploads_dir(), sound.filename)
+      on_exit(fn -> File.rm(copied_path) end)
+      assert File.read!(copied_path) == "audio"
+    end
+
     test "clears previous join setting when creating a new join sound", %{user: user} do
       first_name = "first_join_#{System.unique_integer([:positive])}"
       second_name = "second_join_#{System.unique_integer([:positive])}"

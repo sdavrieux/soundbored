@@ -3,6 +3,7 @@ defmodule SoundboardWeb.Components.Soundboard.EditModal do
   The edit modal component.
   """
   use Phoenix.Component
+  import SoundboardWeb.CoreComponents, only: [icon: 1]
   alias Soundboard.Volume
   alias SoundboardWeb.Components.Soundboard.{TagComponents, VolumeControl}
 
@@ -105,6 +106,17 @@ defmodule SoundboardWeb.Components.Soundboard.EditModal do
                     <p class="mt-2 text-sm text-red-600 dark:text-red-400">{@edit_name_error}</p>
                   <% end %>
                 </div>
+
+                <button
+                  :if={@current_sound.source_type == "local"}
+                  id="trim-silence-button"
+                  type="button"
+                  phx-click="trim_silence"
+                  phx-disable-with="Trimming..."
+                  class="mb-4 inline-flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
+                >
+                  <.icon name="hero-scissors" class="w-4 h-4" /> Trim silence at the start
+                </button>
 
                 <% volume_percent = Volume.decimal_to_percent(@current_sound.volume) %>
                 <% preview_kind = if @current_sound.source_type == "url", do: "url", else: "existing" %>

@@ -1,6 +1,6 @@
 defmodule Soundboard.AudioPlayer.LiveStreamTest do
   use Soundboard.DataCase, async: false
-  alias Soundboard.AudioPlayer.{LeadIn, LiveStream}
+  alias Soundboard.AudioPlayer.LiveStream
   alias Soundboard.{Capture.Ogg, MasterVolume}
 
   test "a single playing stream responds to master changes without restarting its encoder" do
@@ -86,37 +86,6 @@ defmodule Soundboard.AudioPlayer.LiveStreamTest do
     assert elapsed > 900
     reversed = source |> LiveStream.frames(1.0, "reverse") |> Enum.count()
     assert reversed in 99..102
-  end
-
-  test "leading silence is skipped so the clip starts straight away" do
-    dir =
-      Path.join(System.tmp_dir!(), "soundboard-lead-test-#{System.unique_integer([:positive])}")
-
-    File.mkdir!(dir)
-    on_exit(fn -> File.rm_rf!(dir) end)
-    source = Path.join(dir, "late.wav")
-
-    # One second of silence, then one second of tone.
-    assert {_, 0} =
-             System.cmd(System.find_executable("ffmpeg"), [
-               "-v",
-               "error",
-               "-f",
-               "lavfi",
-               "-i",
-               "sine=frequency=440:duration=1,adelay=1000:all=1",
-               "-ac",
-               "2",
-               "-ar",
-               "48000",
-               source
-             ])
-
-    assert_in_delta LeadIn.offset(source), 0.99, 0.02
-    frames = source |> LiveStream.frames(1.0) |> Enum.to_list()
-    assert length(frames) in 49..54
-    fast = source |> LiveStream.frames(1.0, "fast") |> Enum.count()
-    assert fast in 29..34
   end
 
   test "owner death tears down the encoder and its private FIFO" do

@@ -117,6 +117,22 @@ defmodule SoundboardWeb.Live.SoundboardLive.EditFlow do
     end
   end
 
+  def trim_silence(socket) do
+    edit = state(socket)
+
+    case Sounds.trim_leading_silence(edit.current_sound) do
+      {:ok, +0.0} ->
+        {:noreply, Phoenix.LiveView.put_flash(socket, :info, "No silence at the start to trim")}
+
+      {:ok, seconds} ->
+        message = "Trimmed #{:erlang.float_to_binary(seconds, decimals: 2)} s of silence"
+        {:noreply, Phoenix.LiveView.put_flash(socket, :info, message)}
+
+      {:error, reason} ->
+        {:noreply, Phoenix.LiveView.put_flash(socket, :error, reason)}
+    end
+  end
+
   def show_delete_confirm(socket) do
     {:noreply, update_state(socket, &%{&1 | show_delete_confirm: true})}
   end

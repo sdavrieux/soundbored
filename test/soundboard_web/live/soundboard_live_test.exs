@@ -178,6 +178,33 @@ defmodule SoundboardWeb.SoundboardLiveTest do
       refute has_element?(view, "#upload-form")
     end
 
+    test "edit modal trims the silence at the start of a local sound", %{conn: conn, sound: sound} do
+      File.mkdir_p!(uploads_dir())
+      path = Path.join(uploads_dir(), sound.filename)
+      on_exit(fn -> File.rm(path) end)
+
+      assert {_, 0} =
+               System.cmd(System.find_executable("ffmpeg"), [
+                 "-v",
+                 "error",
+                 "-y",
+                 "-f",
+                 "lavfi",
+                 "-i",
+                 "sine=duration=1,adelay=700:all=1",
+                 path
+               ])
+
+      {:ok, view, _html} = live(conn, "/")
+      view |> element("[phx-click='edit'][phx-value-id='#{sound.id}']") |> render_click()
+
+      assert view |> element("#trim-silence-button") |> render_click() =~
+               "Trimmed 0.69 s of silence"
+
+      assert view |> element("#trim-silence-button") |> render_click() =~
+               "No silence at the start to trim"
+    end
+
     test "can edit sound", %{conn: conn, sound: sound} do
       {:ok, view, _html} = live(conn, "/")
 

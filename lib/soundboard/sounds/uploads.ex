@@ -5,7 +5,10 @@ defmodule Soundboard.Sounds.Uploads do
 
   import Ecto.Changeset
 
+  require Logger
+
   alias Soundboard.Sound
+  alias Soundboard.Sounds.Trim
   alias Soundboard.Sounds.Uploads.{CreateRequest, Creator, Normalizer, Source}
 
   @type create_error :: Ecto.Changeset.t()
@@ -23,6 +26,7 @@ defmodule Soundboard.Sounds.Uploads do
   def create(%CreateRequest{} = request) do
     with {:ok, params} <- Normalizer.normalize(request),
          {:ok, source} <- Source.prepare(params, :create),
+         :ok <- maybe_trim(params, source),
          {:ok, sound} <- Creator.create(params, source) do
       {:ok, sound}
     else
@@ -41,6 +45,18 @@ defmodule Soundboard.Sounds.Uploads do
 
   def error_message(error) when is_binary(error), do: error
   def error_message(_), do: "An unexpected error occurred"
+
+  # A failed trim keeps the sound as uploaded rather than losing the upload.
+  defp maybe_trim(%{trim_silence: true}, %{copied_file_path: path}) when is_binary(path) do
+    case Trim.leading_silence(path) do
+      {:ok, _seconds} -> :ok
+      {:error, reason} -> Logger.warning("Keeping #{path} untrimmed: #{reason}")
+    end
+
+    :ok
+  end
+
+  defp maybe_trim(_params, _source), do: :ok
 
   defp normalize_create_error(%Ecto.Changeset{} = changeset), do: changeset
   defp normalize_create_error(message) when is_binary(message), do: add_base_error(message)

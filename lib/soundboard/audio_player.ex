@@ -8,7 +8,7 @@ defmodule Soundboard.AudioPlayer do
   require Logger
 
   alias Soundboard.Accounts.User
-  alias Soundboard.AudioPlayer.{Notifier, PlaybackQueue, SoundLibrary, VoiceSession}
+  alias Soundboard.AudioPlayer.{LeadIn, Notifier, PlaybackQueue, SoundLibrary, VoiceSession}
   alias Soundboard.Discord.Handler.{AutoJoinPolicy, IdleTimeoutPolicy, VoicePresence}
   alias Soundboard.Discord.Voice
 
@@ -92,6 +92,7 @@ defmodule Soundboard.AudioPlayer do
   @impl true
   def init(state) do
     SoundLibrary.ensure_cache()
+    LeadIn.ensure_table()
     schedule_voice_check()
 
     {:ok,

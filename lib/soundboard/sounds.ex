@@ -175,6 +175,8 @@ defmodule Soundboard.Sounds do
   @spec delete_sound(Sound.t(), integer()) :: :ok | {:error, term()}
   def delete_sound(sound, user_id), do: Management.delete_sound(sound, user_id)
 
+  defdelegate trim_leading_silence(sound), to: Management
+
   @spec new_create_request(User.t() | nil, map()) :: CreateRequest.t()
   def new_create_request(user, attrs), do: CreateRequest.new(user, attrs)
 

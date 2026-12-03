@@ -20,6 +20,7 @@ defmodule SoundboardWeb.Live.SoundboardLive.UploadFlow do
               upload_tag_suggestions: [],
               is_join_sound: false,
               is_leave_sound: false,
+              trim_silence: true,
               upload_error: nil,
               upload_volume: 100,
               current_user: nil,
@@ -36,6 +37,7 @@ defmodule SoundboardWeb.Live.SoundboardLive.UploadFlow do
             upload_tag_suggestions: list(),
             is_join_sound: boolean(),
             is_leave_sound: boolean(),
+            trim_silence: boolean(),
             upload_error: String.t() | nil,
             upload_volume: number(),
             current_user: term(),
@@ -142,6 +144,10 @@ defmodule SoundboardWeb.Live.SoundboardLive.UploadFlow do
 
   def toggle_leave_sound(socket) do
     {:noreply, update_state(socket, &%{&1 | is_leave_sound: !&1.is_leave_sound})}
+  end
+
+  def toggle_trim_silence(socket) do
+    {:noreply, update_state(socket, &%{&1 | trim_silence: !&1.trim_silence})}
   end
 
   def update_volume(socket, volume) do
@@ -259,7 +265,8 @@ defmodule SoundboardWeb.Live.SoundboardLive.UploadFlow do
       volume: params["volume"],
       default_volume_percent: upload.upload_volume,
       is_join_sound: upload.is_join_sound,
-      is_leave_sound: upload.is_leave_sound
+      is_leave_sound: upload.is_leave_sound,
+      trim_silence: upload.source_type == "local" and upload.trim_silence
     })
   end
 
@@ -311,6 +318,7 @@ defmodule SoundboardWeb.Live.SoundboardLive.UploadFlow do
       upload_tag_suggestions: Map.get(socket.assigns, :upload_tag_suggestions, []),
       is_join_sound: Map.get(socket.assigns, :is_join_sound, false),
       is_leave_sound: Map.get(socket.assigns, :is_leave_sound, false),
+      trim_silence: Map.get(socket.assigns, :trim_silence, true),
       upload_error: Map.get(socket.assigns, :upload_error),
       upload_volume: Map.get(socket.assigns, :upload_volume, 100),
       current_user: Map.get(socket.assigns, :current_user),
@@ -338,6 +346,7 @@ defmodule SoundboardWeb.Live.SoundboardLive.UploadFlow do
     |> assign(:upload_tag_suggestions, state.upload_tag_suggestions)
     |> assign(:is_join_sound, state.is_join_sound)
     |> assign(:is_leave_sound, state.is_leave_sound)
+    |> assign(:trim_silence, state.trim_silence)
     |> assign(:upload_error, state.upload_error)
     |> assign(:upload_volume, state.upload_volume)
   end

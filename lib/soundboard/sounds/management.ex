@@ -9,6 +9,7 @@ defmodule Soundboard.Sounds.Management do
   """
 
   alias Soundboard.{AudioPlayer, Repo, Sound, UploadsPath, Volume}
+  alias Soundboard.Sounds.Trim
   require Logger
 
   def update_sound(%Sound{} = sound, user_id, params) do
@@ -49,6 +50,16 @@ defmodule Soundboard.Sounds.Management do
       end
     end)
   end
+
+  @doc "Cuts the silence at the start of a local sound's file; returns the seconds removed."
+  def trim_leading_silence(%Sound{source_type: "local", filename: filename}) do
+    with {:ok, seconds} <- Trim.leading_silence(UploadsPath.file_path(filename)) do
+      AudioPlayer.invalidate_cache(filename)
+      {:ok, seconds}
+    end
+  end
+
+  def trim_leading_silence(%Sound{}), do: {:error, "Only uploaded files can be trimmed"}
 
   def delete_sound(%Sound{} = sound, user_id) do
     db_sound = Repo.get!(Sound, sound.id)
